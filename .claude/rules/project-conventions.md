@@ -104,8 +104,9 @@ DuckDB 2.x gives a bare `NULL` literal (`SELECT NULL`) the type SQLNULL, where
 DuckDB 1.x gave it the type INTEGER. For the cells of a SQLNULL column,
 `duckdb_value_is_null` answers false (verified with v2.0.0), so
 `valueFromResult:col:row:` checks the column type and answers nil. The chunk path
-does not check the type: the validity mask of a SQLNULL vector marks every row as
-NULL, so `DuckDBVectorReader>>valueAt:` already answers nil.
+checks the type too: `DuckDBVectorReader>>valueAt:` answers nil for a SQLNULL
+column before it reads the validity mask, so it does not depend on what the
+validity mask of a SQLNULL vector contains.
 
 Type codes come from the `DUCKDB_TYPE` enum in duckdb.h — always verify against
 the header, never guess (a historical off-by-one in `typeFloat`/`typeDouble`

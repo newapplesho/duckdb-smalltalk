@@ -2,7 +2,8 @@
  below the code) on the classes of this project and prints one line per finding.
  Run it from the repository root with: make lint
  The script checks BaselineOf<project> and every package whose name starts with <project>,
- where project is the baseline name.
+ where project is the baseline name. It checks the classes that these packages define, their
+ methods, and the extension methods that these packages add to classes of other packages.
 
  The ignored dictionary below lists the findings that this project accepts on purpose, each
  with its reason. Each key is one finding line exactly as the script prints it
@@ -43,14 +44,19 @@ packages add: (PackageOrganizer default packageNamed: 'BaselineOf' , project).
 findings := OrderedCollection new.
 skipped := 0.
 packages do: [ :package |
+	| entities |
+	entities := OrderedCollection new.
 	package definedClasses do: [ :class |
-		({ class } , class methods , class class methods) do: [ :entity |
-			(ReCriticEngine critiquesOf: entity) do: [ :critique |
-				| line |
-				line := entity printString , ' | ' , critique rule name.
-				(ignored includesKey: line)
-					ifTrue: [ skipped := skipped + 1 ]
-					ifFalse: [ findings add: line ] ] ] ] ].
+		entities add: class; addAll: class methods; addAll: class class methods ].
+	"Extension methods: methods that the package adds to classes of other packages."
+	entities addAll: package extensionMethods.
+	entities do: [ :entity |
+		(ReCriticEngine critiquesOf: entity) do: [ :critique |
+			| line |
+			line := entity printString , ' | ' , critique rule name.
+			(ignored includesKey: line)
+				ifTrue: [ skipped := skipped + 1 ]
+				ifFalse: [ findings add: line ] ] ] ].
 
 out := Stdio stdout.
 findings do: [ :each | out nextPutAll: each; lf ].
