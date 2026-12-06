@@ -13,6 +13,9 @@ help:   ## Show available targets
 
 setup:  ## Download a local Pharo image + VM into pharo-local/
 	mkdir -p $(PHARO_DIR)
+	# The installer unzips the VM interactively and stops if the files already exist,
+	# so remove the old VM first to make setup re-runnable.
+	cd $(PHARO_DIR) && rm -rf pharo-vm pharo pharo-ui
 	cd $(PHARO_DIR) && curl -fsSL https://get.pharo.org/64/$(PHARO_VERSION)+vm | bash
 
 load:   ## Load (or reload) the project into the Pharo image
